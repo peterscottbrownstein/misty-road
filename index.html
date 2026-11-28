@@ -646,7 +646,7 @@ const FRAMES={
     ex:'A colleague snaps at you. You set your agenda aside and ask what is going on for them.'}
 };
 function boardHTML(active){
-  const edge=(k,pos)=>{const f=FRAMES[k];return `<button class="edge e-${pos} ${active&&active.includes(k)?'on':''}" data-f="${k}" aria-pressed="${!!(active&&active.includes(k))}"><span class="ea">${{top:'▲',bottom:'▼',left:'◀',right:'▶'}[pos]}</span>${f.name}</button>`;};
+  const edge=(k,pos)=>{const f=FRAMES[k];return `<button class="edge e-${pos} ${active&&active.includes(k)?'on':''}" data-f="${k}" aria-pressed="${!!(active&&active.includes(k))}"><span class="ea">${{top:'▲',bottom:'▼',left:'▲',right:'▲'}[pos]}</span>${f.name}</button>`;};
   const corner=(m,pos)=>`<div class="corner c-${pos}" data-m="${m}">${MODES[m].name}</div>`;
   return `<div class="board" id="board"><div class="field"><div class="mist-ring"></div>
     ${corner('compete','tl')}${corner('collaborate','tr')}${corner('avoid','bl')}${corner('accommodate','br')}${corner('compromise','mid')}
