@@ -220,7 +220,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .fbtn{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(58,42,110,.3);transition:border-color .2s,transform .15s}
 .fbtn:hover{border-color:var(--ember)}
-.board{position:relative;width:min(100%,360px);margin:6px auto 4px;padding:34px 40px 40px;box-sizing:border-box}
+.board{position:relative;width:min(100%,360px,46vh);margin:6px auto 4px;padding:34px 40px 40px;box-sizing:border-box}
 .field{position:relative;aspect-ratio:1;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(120,100,220,.22),rgba(20,16,50,.4) 70%);border:1px solid var(--line);overflow:hidden}
 .mist-ring{position:absolute;inset:18%;border-radius:50%;border:1px dashed rgba(185,180,230,.18)}
 .corner{position:absolute;font-family:var(--f-label);font-weight:700;letter-spacing:.06em;font-size:.74rem;padding:4px 7px;border-radius:8px;border:1px solid var(--line);background:rgba(8,7,28,.55);color:var(--dim);transition:all .5s}
@@ -245,6 +245,19 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fbtn b{font-family:var(--f-display);font-weight:400;font-size:1.05rem}
 .fbtn span{font-family:var(--f-label);font-size:.78rem;letter-spacing:.05em;color:var(--dim)}
 #steerReset{margin-top:6px}
+.intro-nav{position:sticky;bottom:-24px;margin-bottom:-6px;padding-block:10px 6px;background:linear-gradient(transparent,var(--panel) 30%);z-index:3}
+@media (max-width:600px){
+  .intro-nav{bottom:-16px}
+  .intro-body p{font-size:.98rem;line-height:1.4}
+  .intro-ex{font-size:.92rem}
+  .orig{display:none}
+  .pairs{font-size:.85rem;line-height:1.8}
+  .edge{font-size:.72rem;padding:4px 8px}
+  .corner{font-size:.66rem;padding:3px 6px}
+  .board{padding:30px 34px 34px}
+  .e-left{left:17px}.e-right{right:17px}
+}
+@media (max-height:760px){.intro-body h2{font-size:1.35rem}.fchip{margin-bottom:.3rem}.intro-card{gap:10px}}
 .intro-nav{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .intro-nav .go{margin-top:0}
 .intro-nav .go,.intro-nav .ghost{white-space:nowrap;flex:none}
