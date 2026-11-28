@@ -1,0 +1,652 @@
+<title>The Mist Road</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;500;700&family=Alegreya+Sans+SC:wght@500;700&display=swap">
+<style>
+/* Layout: full-bleed canvas world, HUD floats top, story cards rise from the bottom like lantern-lit parchment in the mist. Single dark look by design. */
+:root{
+  --night:#08071c; --dusk:#1d1648; --violet:#3a2a6e;
+  --mist:#b9b4e6; --ink:#eeeaff; --dim:#a39ed0;
+  --ember:#f2c14e; --self:#f2c14e; --rel:#7fd8cc;
+  --panel:rgba(14,11,36,.9); --line:rgba(185,180,230,.22);
+  --f-display:"IM Fell English SC","Palatino Linotype",Georgia,serif;
+  --f-story:"IM Fell English","Palatino Linotype",Georgia,serif;
+  --f-body:"Alegreya Sans","Gill Sans","Trebuchet MS",system-ui,sans-serif;
+  --f-label:"Alegreya Sans SC","Gill Sans","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--night);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.5;overflow:hidden}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+.layer{position:fixed;inset:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);pointer-events:none}
+.layer>*{pointer-events:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+
+/* Title / loading */
+#title{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 7vh)}
+#title h1{font-family:var(--f-display);font-weight:400;font-size:clamp(2.6rem,8vw,5.2rem);line-height:1;margin:0;letter-spacing:.04em;text-shadow:0 0 30px rgba(120,100,220,.7),0 2px 0 #000;text-wrap:balance}
+#title .sub{font-family:var(--f-story);font-style:italic;color:var(--mist);font-size:clamp(1rem,2.6vw,1.25rem);margin:.6rem 0 1.6rem;text-wrap:balance}
+.loadwrap{width:min(360px,100%);display:grid;gap:.5rem;margin-inline:auto;justify-items:center}
+.loadwrap .bar{width:100%}
+.bar{height:6px;border-radius:3px;background:rgba(185,180,230,.15);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--ember));box-shadow:0 0 12px var(--ember)}
+.status{font-family:var(--f-label);letter-spacing:.08em;font-size:.85rem;color:var(--dim);min-height:1.3em}
+.tip{font-size:.95rem;color:var(--mist);max-width:44ch;margin:1rem auto 0;min-height:3em;text-wrap:balance}
+.tipbox{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:1rem}
+.tipbox .tip{margin:0}
+.tipnav{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mist);font-size:1.3rem;line-height:1}
+.tipnav:hover{border-color:var(--mist);color:var(--ink)}
+.tipdots{display:flex;justify-content:center;gap:8px;margin-top:.5rem}
+.tipdots button{width:8px;height:8px;padding:0;border-radius:50%;border:0;background:rgba(185,180,230,.3)}
+.tipdots button.on{background:var(--ember)}
+.tip b{color:var(--ember);font-weight:700}
+.begin{margin-top:1.2rem;padding:.8rem 1.8rem;border-radius:999px;border:1px solid var(--ember);background:rgba(242,193,78,.12);font-family:var(--f-display);font-size:1.25rem;letter-spacing:.05em;box-shadow:0 0 24px rgba(242,193,78,.25);transition:background .2s,transform .2s}
+.begin.alt{border-color:var(--line);background:transparent;box-shadow:none}
+.begin:hover{background:rgba(242,193,78,.24);transform:translateY(-1px)}
+
+/* HUD */
+#hud{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.place{min-width:0}
+.place .eb{font-family:var(--f-label);letter-spacing:.1em;font-size:.78rem;color:var(--dim)}
+.place .nm{font-family:var(--f-display);font-size:clamp(1.2rem,3.5vw,1.6rem);line-height:1.1;text-shadow:0 2px 8px #000}
+.meters{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px)}
+.bars{display:grid;gap:8px;width:150px}
+.meter .lb{display:flex;justify-content:space-between;font-family:var(--f-label);font-size:.78rem;letter-spacing:.06em;color:var(--dim)}
+.meter .lb b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+.meter .bar{height:8px}
+.meter .bar>i{transition:width .9s cubic-bezier(.3,.8,.3,1)}
+.meter.self .bar>i{background:var(--self);box-shadow:0 0 10px rgba(242,193,78,.6)}
+.meter.rel .bar>i{background:var(--rel);box-shadow:0 0 10px rgba(127,216,204,.6)}
+.restart{padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-family:var(--f-label);font-weight:700;letter-spacing:.08em;font-size:.8rem;color:var(--mist)}
+.restart:hover{border-color:var(--mist);color:var(--ink)}
+.restart.arm{border-color:var(--ember);color:var(--ember)}
+.minigraph{border:0;background:none;padding:0;display:block;line-height:0}
+.minigraph svg{width:92px;height:92px}
+#dot{transition:transform .9s cubic-bezier(.3,.8,.3,1)}
+.hint{font-family:var(--f-label);font-size:.7rem;letter-spacing:.06em;color:var(--dim);text-align:center;margin-top:4px;line-height:1}
+
+/* Caption */
+#caption{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 150px);transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;font-family:var(--f-story);font-style:italic;font-size:clamp(1.05rem,2.6vw,1.3rem);color:var(--ink);text-shadow:0 2px 10px #000,0 0 20px #000;opacity:0;transition:opacity .8s;pointer-events:none;text-wrap:balance}
+#caption.on{opacity:1}
+
+/* Cards */
+#cardlayer{display:flex;align-items:flex-end;justify-content:center}
+.card{width:min(600px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(242,193,78,.06) inset;backdrop-filter:blur(8px);animation:rise .5s cubic-bezier(.2,.8,.3,1);max-height:72vh;overflow:auto}
+@media (min-width:900px){#cardlayer{justify-content:flex-end}.card{width:min(520px,46vw)}}
+@keyframes rise{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.card .eb{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--f-label);letter-spacing:.1em;font-size:.78rem;color:var(--dim)}
+.pips{display:inline-flex;gap:4px;align-items:center}
+.pips i{width:16px;height:4px;border-radius:2px;background:rgba(185,180,230,.2)}
+.pips i.on{background:var(--ember)}
+.card h2{font-family:var(--f-story);font-weight:400;font-size:clamp(1.15rem,3vw,1.4rem);line-height:1.35;margin:.5rem 0 1rem;text-wrap:balance}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.choices{grid-template-columns:1fr}}
+.choice{text-align:left;display:grid;gap:6px;align-content:start;padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(58,42,110,.25);transition:border-color .2s,background .2s,transform .2s}
+.choice:hover{border-color:var(--ember);background:rgba(58,42,110,.45);transform:translateY(-2px)}
+.choice .act{font-size:1rem;line-height:1.35}
+.choice .key{font-family:var(--f-label);font-size:.72rem;color:var(--dim);letter-spacing:.06em}
+.mode{justify-self:start;font-family:var(--f-label);font-weight:700;letter-spacing:.08em;font-size:.8rem;padding:2px 10px;border-radius:999px;border:1px solid currentColor}
+.m-compete{color:#ff9a7a}.m-collaborate{color:#c9f07a}.m-compromise{color:#e7d38a}.m-avoid{color:#a9b2c9}.m-accommodate{color:#8fd8f0}
+.story{font-family:var(--f-story);font-size:1.12rem;line-height:1.45;margin:.6rem 0}
+.deltas{display:flex;gap:10px;flex-wrap:wrap;margin:.6rem 0}
+.delta{font-family:var(--f-label);font-weight:700;font-size:.9rem;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+.delta.s{color:var(--self)}.delta.r{color:var(--rel)}
+.lesson{border-top:1px solid var(--line);padding-top:.7rem;margin-top:.7rem;font-size:.98rem;color:#d9d5f5}
+.lesson .mode{margin-right:6px}
+.go{margin-top:1rem;padding:.6rem 1.4rem;border-radius:999px;border:1px solid var(--ember);background:rgba(242,193,78,.12);font-family:var(--f-label);font-weight:700;letter-spacing:.08em}
+.go:hover{background:rgba(242,193,78,.25)}
+
+/* End + guide */
+.sheet{position:fixed;inset:0;overflow:auto;background:rgba(8,7,28,.82);backdrop-filter:blur(4px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-bottom,0px) + 24px)}
+.sheet .inner{max-width:760px;margin:0 auto;display:grid;gap:18px}
+.sheet h2{font-family:var(--f-display);font-weight:400;font-size:clamp(1.9rem,5vw,2.8rem);margin:0;line-height:1.05;text-wrap:balance}
+.sheet .lead{font-family:var(--f-story);font-size:1.15rem;color:var(--mist);margin:0}
+.endgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:640px){.endgrid{grid-template-columns:1fr}}
+.endgrid svg{width:100%;max-width:300px;height:auto}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.log li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;min-width:0}
+.log .n{font-family:var(--f-display);font-size:1.2rem;color:var(--ember);text-align:center}
+.log .p{font-size:.95rem;color:var(--dim)}
+.reflect{background:rgba(58,42,110,.25);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.reflect h3,.guide h3{font-family:var(--f-label);letter-spacing:.1em;font-size:.85rem;color:var(--dim);margin:0 0 .4rem;font-weight:700}
+.reflect ol{margin:0;padding-left:1.2rem;display:grid;gap:6px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.ghost{padding:.6rem 1.2rem;border-radius:999px;border:1px solid var(--line);background:transparent;font-family:var(--f-label);font-weight:700;letter-spacing:.08em}
+.ghost:hover{border-color:var(--mist)}
+.mini2{display:grid;gap:3px;margin:6px 0 2px}
+.mini2 span{display:flex;align-items:center;gap:8px;font-family:var(--f-label);font-size:.8rem;font-variant-numeric:tabular-nums}
+.mini2 span::before{content:"";width:var(--v);min-width:2px;height:6px;border-radius:3px;background:currentColor}
+.mini2 span[data-neg="true"]::before{opacity:.45;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px)}
+.mini2 .s{color:var(--self)}.mini2 .r{color:var(--rel)}
+.guide dl{display:grid;gap:12px;margin:0}
+.guide dt{margin-bottom:2px}
+.guide dd{margin:0;color:#d9d5f5}
+.small{font-size:.85rem;color:var(--dim)}
+/* Phones */
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (hover:none){.choice .key{display:none}}
+@media (max-width:600px){
+  #hud{flex-wrap:nowrap;gap:8px}
+  .place .nm{font-size:1.1rem}
+  .place .eb{font-size:.7rem}
+  .restart{padding:4px 9px;font-size:.7rem;letter-spacing:.05em}
+  .place .row{flex-wrap:nowrap;gap:6px!important}
+  .meters{gap:8px;padding:7px 8px;flex:none}
+  .bars{width:86px;gap:5px}
+  .meter .lb{font-size:.68rem}
+  .meter .bar{height:6px}
+  .minigraph svg{width:54px;height:54px}
+  .hint{display:none}
+  .lg{display:none}
+  .card{padding:14px 16px;border-radius:14px;max-height:62vh}
+  .card h2{font-size:1.05rem;margin:.4rem 0 .7rem}
+  .story{font-size:1.02rem}
+  .choices{gap:8px}
+  .choice{padding:10px 12px}
+  .choice .act{font-size:.95rem}
+  .lesson{font-size:.9rem}
+  .go{margin-top:.7rem}
+}
+#rotate{display:none}
+@media (orientation:landscape) and (max-height:500px) and (hover:none),(orientation:landscape) and (max-height:500px) and (max-width:950px){
+  #rotate{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;text-align:center;background:var(--night);padding:24px;font-family:var(--f-story);font-size:1.2rem;color:var(--mist)}
+  .rot-ic{width:34px;height:56px;border:2px solid var(--ember);border-radius:8px;margin:0 auto 14px;animation:rot 2.4s ease-in-out infinite}
+}
+@keyframes rot{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<canvas id="world" aria-hidden="true"></canvas>
+
+<section id="title" class="layer" aria-label="Title screen">
+  <div>
+    <h1>The Mist Road</h1>
+    <p class="sub">A night journey through the five ways we meet conflict</p>
+    <div class="loadwrap" id="loadwrap">
+      <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i id="loadbar"></i></div>
+      <div class="status" id="status">Lighting the lantern…</div>
+    </div>
+    <div class="row" id="startRow" style="justify-content:center" hidden><button class="begin" id="resume" hidden>Continue</button><button class="begin" id="begin">Begin the journey</button></div>
+    <p class="small" id="saveNote" hidden></p>
+    <div class="tipbox"><button class="tipnav" id="tipPrev" aria-label="Previous tip">‹</button><p class="tip" id="tip" aria-live="polite"></p><button class="tipnav" id="tipNext" aria-label="Next tip">›</button></div>
+    <div class="tipdots" id="tipDots"></div>
+  </div>
+</section>
+
+<section id="hud" class="layer" hidden>
+  <div class="place"><div class="eb" id="placeEb">Stop 1 of 4</div><div class="nm" id="placeNm">The Hollow Wood</div><div class="row" style="gap:8px;margin-top:10px"><button class="restart" id="journeyBtn"><span class="lg">Journey </span>history</button><button class="restart" id="restart">Restart<span class="lg"> journey</span></button></div></div>
+  <div class="meters">
+    <div class="bars">
+      <div class="meter self"><div class="lb"><span>Self</span><b id="selfV">50</b></div><div class="bar"><i id="selfB" style="width:50%"></i></div></div>
+      <div class="meter rel"><div class="lb"><span>Relationship</span><b id="relV">50</b></div><div class="bar"><i id="relB" style="width:50%"></i></div></div>
+    </div>
+    <div><button class="minigraph" id="openGuide" aria-label="Open your journey history"><svg id="mini" viewBox="0 0 120 120"></svg></button><div class="hint">Your journey</div></div>
+  </div>
+</section>
+
+<div id="caption" aria-live="polite"></div>
+<section id="cardlayer" class="layer" aria-live="polite"></section>
+
+<section id="end" class="sheet" hidden></section>
+<div id="rotate" aria-live="polite"><div><div class="rot-ic" aria-hidden="true"></div><p>Turn your phone upright to continue the journey.</p></div></div>
+<section id="guide" class="sheet" hidden></section>
+
+<script>
+(()=>{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+/* ---------- Content ---------- */
+const MODES = {
+  compete:{name:'Compete',def:'High on self, low on relationship. You pursue your own goal, even if it costs the other side.'},
+  collaborate:{name:'Collaborate',def:'High on self and high on relationship. You work with the other side until the answer fully meets both needs.'},
+  compromise:{name:'Compromise',def:'Middle on both. Each side gives up something to reach a fair middle ground quickly.'},
+  avoid:{name:'Avoid',def:'Low on self and low on relationship. You sidestep or postpone the conflict, so neither side’s concern gets addressed.'},
+  accommodate:{name:'Accommodate',def:'Low on self, high on relationship. You set your own wants aside to meet the other person’s.'}
+};
+
+const SCENES = [
+  { place:'The Hollow Wood', theme:'forest', level:1,
+    intro:'You set out at dusk. The road bends into an old wood, and the mist comes up to meet you.',
+    prompt:'A great root has heaved up across the path, thick as a barrel. A trail-keeper’s mark is carved into the oak above it.',
+    choices:[
+      {mode:'avoid', label:'Step off the path and pick your way around through the brambles.', ds:-6, dr:0,
+       out:'It takes twice as long and the thorns catch your cloak, but the oak stands untouched. Nothing was settled; you simply went around it.',
+       why:'With a tree, avoiding costs little. With a person, the issue you walk around is usually still there on the way back.'},
+      {mode:'compete', label:'Take out your axe and cut straight through the root.', ds:10, dr:-6,
+       out:'Chips fly and the path is yours again in minutes. Behind you, the trail-keeper’s mark is split in two. Someone cared for this oak.',
+       why:'Competing gets you what you want fast. The cost lands on whoever else had a stake, even when you can’t see them.'}
+    ]},
+  { place:'Thornbury Stables', theme:'stable', level:2,
+    intro:'The wood gives way to a farm at the edge of the hills. A trader leans on the fence beside a grey mare.',
+    prompt:'You pay for the mare, Ash. The trader shrugs: “She’s yours if she’ll walk.” Ash plants her hooves and won’t budge.',
+    choices:[
+      {mode:'compromise', label:'Strike a deal with Ash: she sets the pace, you choose the road.', ds:6, dr:6,
+       out:'Ash snorts, then takes a slow step. Then another. She walks at her speed, on your road. Neither of you got everything, and you are moving together.',
+       why:'Compromise is quick and fair. Both sides give something up, so the result is good enough for each, but not the best possible for either.'},
+      {mode:'collaborate', label:'Kneel beside her and find out what is wrong before you ask her to move.', ds:12, dr:12,
+       out:'A sharp stone is wedged in her hoof. You work it free together. Ash presses her nose into your shoulder and follows you without a lead.',
+       why:'Collaborating takes time and real attention to the other side’s need. When it works, both of you get what you came for.'}
+    ]},
+  { place:'The Crooked Lantern', theme:'pub', level:3,
+    intro:'Night falls hard. You tie Ash outside an inn and step into the warmth, tired and loud.',
+    prompt:'You lean on a stranger’s table, knock over his cards and laugh about it. He had done nothing. He rises, broad as a door: “Got a problem?”',
+    choices:[
+      {mode:'accommodate', label:'Apologize, buy him a drink, and leave him to his evening.', ds:-6, dr:10,
+       out:'He eyes the mug, then you, and sits back down. “Fair enough.” You give up your seat by the fire, and the room breathes again.',
+       why:'Accommodating fits when you are in the wrong, or when the relationship matters more than the point. Here you were in the wrong.'},
+      {mode:'avoid', label:'Say nothing, look away, and slip out the back door.', ds:-6, dr:-8,
+       out:'Cold air hits your face. You’re out, but his stare followed you to the door, and this is the only inn on the road.',
+       why:'Avoiding can cool a hot moment. Here it left the harm you caused unrepaired, so the tension travels with you.'}
+    ]},
+  { place:'The Watcher’s Pass', theme:'pass', level:4,
+    intro:'At last the road climbs toward the mountain. On the peak, something vast unfolds its wings. Two lights open in the dark.',
+    prompt:'A voice like wind through stone: “One toll for the pass. The mare stays with me.” Ash trembles against your side.',
+    choices:[
+      {mode:'compete', label:'Refuse. Ash comes with you, and you will cross tonight.', ds:12, dr:-10,
+       out:'You hold the Watcher’s gaze and lead Ash up through the storm. You keep her. The glowing eyes follow you all the way, and the pass will be harder next time.',
+       why:'Standing firm protects what matters to you. With someone you will meet again, the relationship carries the cost forward.'},
+      {mode:'compromise', label:'Offer your lantern instead, and walk the last stretch in the dark.', ds:5, dr:6,
+       out:'A long silence. Then the wings fold. “Accepted.” Your lantern drifts up to the peak, and you and Ash climb on by starlight, together.',
+       why:'When neither side can have it all, a trade can keep what matters most to each. You both gave something real.'}
+    ]}
+];
+
+const TIPS = [
+  '<b>Self</b> is how hard you push for your own needs. <b>Relationship</b> is how much you work with the other person.',
+  'There is no losing on this road. Every choice shows you what it costs and what it gives.',
+  'Five ways to meet a conflict: Compete, Collaborate, Compromise, Avoid, Accommodate.',
+  'No mode is always right. The skill is choosing one on purpose.',
+  'Look at a conflict through four frames: <b>Structural</b> (roles and rules), <b>Human Resource</b> (people\u2019s needs), <b>Political</b> (power and interests) and <b>Symbolic</b> (meaning and culture).'
+];
+
+/* ---------- State ---------- */
+const S = {phase:'title', scene:0, cam:0, stop:460, self:50, rel:50, hist:[], resolved:null,
+  hasHorse:false, lantern:true, horseX:null, fade:0, fadeTo:0, fadeCb:null, t:0, walking:false, phase2:0};
+
+/* ---------- Canvas ---------- */
+const C=$('world'), ctx=C.getContext('2d'); let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;C.width=W*DPR;C.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize); resize();
+const hash = k => {const s=Math.sin(k*127.1+311.7)*43758.5453; return s-Math.floor(s);};
+const stars = Array.from({length:140},(_,i)=>({x:hash(i),y:hash(i+500)*.62,r:hash(i+900)*1.3+.3,p:hash(i+77)*6.28}));
+const mists = Array.from({length:30},(_,i)=>({x:hash(i+40),y:.45+hash(i+60)*.5,r:120+hash(i+80)*220,s:.3+hash(i+90)*.9,p:hash(i+99)*6.28,a:.05+hash(i+120)*.07,par:.2+hash(i+130)*.6}));
+const gy = () => (W<640&&H>W*1.2) ? H*(H<720?.36:.46) : H*.8;
+const U = () => gy()/.8;
+const tx = () => W<600 ? W*.2 : W*.2;
+const SC = () => W<600 ? (H<720?1.15:1.4) : 2;   /* traveler size */
+const PS = () => W<600 ? 1.15 : 1.5; /* props size */
+const GAP = () => W<600 ? 150 : 250;
+
+function sky(theme){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  if(theme==='pass'){g.addColorStop(0,'#050414');g.addColorStop(.6,'#1a1240');g.addColorStop(1,'#33215e');}
+  else{g.addColorStop(0,'#07061a');g.addColorStop(.55,'#1d1648');g.addColorStop(1,'#3a2a6e');}
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const s of stars){const a=.35+.35*Math.sin(S.t*1.3+s.p);ctx.fillStyle=`rgba(230,225,255,${a})`;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,7);ctx.fill();}
+}
+function moon(x,y,r){
+  const g=ctx.createRadialGradient(x,y,r*.2,x,y,r*3);g.addColorStop(0,'rgba(220,215,255,.35)');g.addColorStop(1,'rgba(220,215,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*3,0,7);ctx.fill();
+  ctx.fillStyle='#d9d4f6';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.fillStyle='rgba(29,22,72,.55)';ctx.beginPath();ctx.arc(x+r*.35,y-r*.15,r*.92,0,7);ctx.fill();
+}
+const MT=[[-1.25,0],[-.9,-.32],[-.72,-.28],[-.5,-.6],[-.36,-.55],[-.16,-.86],[0,-1],[.14,-.84],[.28,-.88],[.5,-.5],[.7,-.56],[.95,-.2],[1.3,0]];
+function mountain(cx,base,h,watch){
+  ctx.save();ctx.translate(cx,base);
+  const w=h*1.15;
+  const g=ctx.createLinearGradient(0,-h,0,0);g.addColorStop(0,'#1a1440');g.addColorStop(1,'#0c0a24');
+  ctx.beginPath();MT.forEach(([x,y],i)=>i?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));ctx.closePath();
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(150,130,230,.35)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+  if(watch) watcher(cx,base-h+2,h*watch);
+}
+/* The Watcher: an original hooded guardian with tattered mist-wings */
+const WING=[[-.16,-.62],[-.5,-.92],[-.9,-1.12],[-1.32,-1.08],[-1.16,-.86],[-1.3,-.7],[-1.04,-.62],[-1.14,-.44],[-.86,-.44],[-.9,-.24],[-.6,-.3],[-.5,-.12],[-.26,-.14]];
+function watcher(x,y,s){
+  const br=1+.035*Math.sin(S.t*.7);
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.shadowColor='rgba(140,110,255,.55)';ctx.shadowBlur=30/s*s;
+  ctx.fillStyle='#05040f';
+  for(const side of [-1,1]){ctx.beginPath();WING.forEach(([px,py],i)=>{const X=px*side*br,Y=py*(1+(br-1)*1.6);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.closePath();ctx.fill();}
+  ctx.beginPath();ctx.moveTo(-.26,0);ctx.quadraticCurveTo(-.26,-.6,-.12,-.8);ctx.quadraticCurveTo(0,-1.02,.12,-.8);ctx.quadraticCurveTo(.26,-.6,.26,0);ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;
+  const pulse=.75+.25*Math.sin(S.t*1.6);
+  for(const ex of [-.055,.055]){
+    const eg=ctx.createRadialGradient(ex,-.74,0,ex,-.74,.09);eg.addColorStop(0,`rgba(255,226,120,${pulse})`);eg.addColorStop(1,'rgba(242,193,78,0)');
+    ctx.fillStyle=eg;ctx.beginPath();ctx.arc(ex,-.74,.09,0,7);ctx.fill();
+    ctx.fillStyle=`rgba(255,240,170,${pulse})`;ctx.beginPath();ctx.ellipse(ex,-.74,.026,.014,ex>0?-.35:.35,0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+function mist(front){
+  for(let i=front?0:15;i<(front?15:30);i++){const m=mists[i];
+    const span=W+m.r*2; let x=((m.x*span+S.t*m.s*14-S.cam*m.par*(front?1:.4))%span+span)%span-m.r;
+    const y=m.y*H+Math.sin(S.t*.3+m.p)*12;
+    const a=m.a*(S.scene===3&&S.phase!=='title'?1.6:1)*(front?.8:1);
+    const g=ctx.createRadialGradient(x,y,0,x,y,m.r);g.addColorStop(0,`rgba(185,180,230,${a})`);g.addColorStop(1,'rgba(185,180,230,0)');
+    ctx.fillStyle=g;ctx.fillRect(x-m.r,y-m.r,m.r*2,m.r*2);}
+}
+function ground(col,path){
+  const y=gy();ctx.fillStyle=col;ctx.fillRect(0,y,W,H-y);
+  ctx.fillStyle=path;ctx.fillRect(0,y,W,5);
+}
+function pine(x,base,h,col){ctx.fillStyle=col;ctx.beginPath();for(let k=0;k<4;k++){const yy=base-h*.18-k*h*.2,ww=h*(.32-k*.06);ctx.moveTo(x-ww,yy);ctx.lineTo(x,yy-h*.34);ctx.lineTo(x+ww,yy);}ctx.fill();ctx.fillRect(x-h*.03,base-h*.2,h*.06,h*.2);}
+function trees(par,spacing,hmin,hvar,col,baseOff){
+  const off=S.cam*par;const k0=Math.floor(off/spacing)-1;
+  for(let k=k0;k<k0+W/spacing+3;k++){const x=k*spacing-off+hash(k*3+par*10)*spacing*.6;const h=hmin+hash(k+par*7)*hvar;pine(x,gy()+baseOff,h,col);}
+}
+function deadtree(x,b,h){ctx.strokeStyle='#07061a';ctx.lineCap='round';ctx.lineWidth=h*.06;ctx.beginPath();ctx.moveTo(x,b);ctx.lineTo(x,b-h);ctx.moveTo(x,b-h*.6);ctx.lineTo(x-h*.3,b-h*.85);ctx.moveTo(x,b-h*.75);ctx.lineTo(x+h*.28,b-h*1.05);ctx.stroke();}
+
+/* Characters */
+function traveler(x,y,ph,walking){
+  ctx.save();ctx.translate(x,y);ctx.scale(SC(),SC());
+  const bob=walking?Math.abs(Math.sin(ph))*2.5:0, sw=walking?Math.sin(ph)*9:0;
+  ctx.translate(0,-bob);
+  ctx.strokeStyle='#050410';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-3,-16);ctx.lineTo(-3-sw*.5,bob);ctx.moveTo(3,-16);ctx.lineTo(3+sw*.5,bob);ctx.stroke();
+  ctx.fillStyle='#06050f';ctx.beginPath();ctx.moveTo(-1,-86);ctx.quadraticCurveTo(11,-84,11,-70);ctx.quadraticCurveTo(11,-63,8,-59);ctx.quadraticCurveTo(14,-44,15,-12);ctx.lineTo(-16,-12);ctx.quadraticCurveTo(-14,-44,-9,-59);ctx.quadraticCurveTo(-11,-80,-1,-86);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#100c26';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,-86);ctx.lineTo(-16+sw*.3,bob);ctx.stroke();
+  
+  if(S.lantern){const lx=17,ly=-30+Math.sin(ph*.5)*1.5;const fl=.85+.15*Math.sin(S.t*9)*Math.sin(S.t*5.3);
+    const g=ctx.createRadialGradient(lx,ly,0,lx,ly,80);g.addColorStop(0,`rgba(242,193,78,${.45*fl})`);g.addColorStop(1,'rgba(242,193,78,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(lx,ly,80,0,7);ctx.fill();
+    ctx.fillStyle='#ffe39a';ctx.fillRect(lx-3,ly-4,6,8);ctx.strokeStyle='#06050f';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(lx,ly-4);ctx.lineTo(lx-2,ly-12);ctx.stroke();}
+  ctx.restore();
+}
+function horse(x,y,ph,walking){
+  ctx.save();ctx.translate(x,y);ctx.scale(SC()*.9,SC()*.9);
+  const sw=walking?Math.sin(ph):0;
+  ctx.strokeStyle='#0b0920';ctx.lineWidth=5;ctx.lineCap='round';
+  [[-24,sw],[-14,-sw],[18,-sw],[28,sw]].forEach(([lx,s])=>{ctx.beginPath();ctx.moveTo(lx,-34);ctx.lineTo(lx+s*7,0);ctx.stroke();});
+  ctx.fillStyle='#0d0b22';ctx.beginPath();ctx.ellipse(2,-42,36,14,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(22,-50);ctx.lineTo(36,-78);ctx.lineTo(48,-74);ctx.lineTo(34,-40);ctx.fill();
+  ctx.save();ctx.translate(48,-72);ctx.rotate(.55);ctx.beginPath();ctx.ellipse(6,0,15,7,0,0,7);ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.moveTo(38,-82);ctx.lineTo(42,-90);ctx.lineTo(44,-80);ctx.fill();
+  ctx.strokeStyle='#0d0b22';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-32,-46);ctx.quadraticCurveTo(-46,-36+sw*3,-42,-18);ctx.stroke();
+  ctx.strokeStyle='rgba(185,180,230,.4)';ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(2,-42,36,14,0,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+  ctx.restore();
+}
+function figure(x,y,s,hat){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#06050f';ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(-12,-48);ctx.quadraticCurveTo(0,-58,12,-48);ctx.lineTo(14,0);ctx.fill();ctx.beginPath();ctx.arc(0,-62,9,0,7);ctx.fill();if(hat){ctx.fillRect(-15,-68,30,3);ctx.fillRect(-8,-80,16,12);}ctx.restore();}
+
+/* Scenes */
+function drawForest(ox){
+  mountain(W*.74-S.cam*.04,gy(),U()*.36,.27);
+  trees(.3,70,U()*.22,U()*.12,'#151137',0);
+  mist(false);
+  ground('#0a0820','#1a1540');
+  trees(1,150,U()*.34,U()*.2,'#07061a',4);
+  // root
+  const y=gy()+2;ctx.save();ctx.translate(ox,y);ctx.scale(PS(),PS());ctx.translate(-ox,-y);
+  if(S.resolved==='compete'){
+    ctx.strokeStyle='#120d22';ctx.lineWidth=16;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(ox-70,y);ctx.quadraticCurveTo(ox-45,y-36,ox-16,y-22);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ox+70,y);ctx.quadraticCurveTo(ox+45,y-36,ox+18,y-22);ctx.stroke();
+    ctx.fillStyle='#c9a46a';ctx.beginPath();ctx.ellipse(ox-14,y-22,3,8,0,0,7);ctx.ellipse(ox+16,y-22,3,8,0,0,7);ctx.fill();
+    ctx.fillStyle='rgba(201,164,106,.7)';for(let i=0;i<7;i++){ctx.fillRect(ox-20+hash(i)*44,y-2-hash(i+3)*5,4,2);}
+  } else {
+    ctx.strokeStyle='#120d22';ctx.lineWidth=18;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(ox-80,y);ctx.bezierCurveTo(ox-40,y-50,ox+30,y-54,ox+80,y);ctx.stroke();
+    ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(ox-30,y-34);ctx.quadraticCurveTo(ox-46,y-50,ox-64,y-46);ctx.moveTo(ox+28,y-36);ctx.quadraticCurveTo(ox+50,y-54,ox+56,y-70);ctx.stroke();
+  }
+  ctx.restore();
+  // big oak with keeper's mark
+  ctx.fillStyle='#060515';ctx.fillRect(ox+110,gy()-U()*.5,40,U()*.5);
+  ctx.beginPath();ctx.arc(ox+130,gy()-U()*.52,U()*.16,0,7);ctx.fill();
+  ctx.strokeStyle=S.resolved==='compete'?'rgba(201,164,106,.5)':'rgba(242,193,78,.75)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(ox+123,gy()-U()*.24);ctx.lineTo(ox+137,gy()-U()*.24);ctx.moveTo(ox+130,gy()-U()*.24-8);ctx.lineTo(ox+130,gy()-U()*.24+8);ctx.stroke();
+  if(S.resolved==='compete'){ctx.strokeStyle='#060515';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ox+121,gy()-U()*.24-10);ctx.lineTo(ox+139,gy()-U()*.24+10);ctx.stroke();}
+}
+function drawStable(ox){
+  mountain(W*.72-S.cam*.04,gy(),U()*.4,.29);
+  ctx.fillStyle='#120f30';ctx.beginPath();ctx.moveTo(0,gy());for(let x=0;x<=W;x+=40){ctx.lineTo(x,gy()-40-Math.sin((x+S.cam*.2)*.008)*30);}ctx.lineTo(W,gy());ctx.fill();
+  mist(false);
+  ground('#0b0920','#1d1745');
+  // fence
+  const off=S.cam;ctx.strokeStyle='#07061a';ctx.lineWidth=4;
+  const k0=Math.floor(off/70)-1;for(let k=k0;k<k0+W/70+3;k++){const x=k*70-off;ctx.beginPath();ctx.moveTo(x,gy()+6);ctx.lineTo(x,gy()-34);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(0,gy()-26);ctx.lineTo(W,gy()-26);ctx.moveTo(0,gy()-12);ctx.lineTo(W,gy()-12);ctx.stroke();
+  // stable
+  ctx.save();ctx.translate(ox,gy());ctx.scale(PS(),PS());ctx.translate(-ox,-gy());
+  const sx=ox+190;ctx.fillStyle='#08071a';ctx.fillRect(sx,gy()-120,170,120);ctx.beginPath();ctx.moveTo(sx-14,gy()-118);ctx.lineTo(sx+85,gy()-176);ctx.lineTo(sx+184,gy()-118);ctx.fill();
+  ctx.fillStyle='rgba(242,193,78,.55)';ctx.fillRect(sx+30,gy()-88,24,20);
+  ctx.restore();
+  figure(ox+130*PS(),gy()+2,SC(),true);
+}
+function drawPub(ox){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#140c22');g.addColorStop(1,'#2b1a2e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const off=S.cam;
+  // windows to the night
+  const k0=Math.floor(off/380)-1;
+  for(let k=k0;k<k0+W/380+3;k++){const x=k*380-off+120;ctx.fillStyle='#1d1648';ctx.fillRect(x,U()*.22,70,90);ctx.fillStyle='rgba(185,180,230,.25)';ctx.fillRect(x+4,U()*.22+4,62,82);ctx.strokeStyle='#0c0812';ctx.lineWidth=4;ctx.strokeRect(x,U()*.22,70,90);ctx.beginPath();ctx.moveTo(x+35,U()*.22);ctx.lineTo(x+35,U()*.22+90);ctx.stroke();}
+  // beams
+  ctx.fillStyle='#0c0812';const b0=Math.floor(off/220)-1;for(let k=b0;k<b0+W/220+3;k++){ctx.fillRect(k*220-off,0,18,gy());}
+  ctx.fillRect(0,U()*.12,W,14);
+  // fireplace glow
+  const fx=ox-260;const fl=.8+.2*Math.sin(S.t*7)*Math.sin(S.t*3.1);
+  const fg=ctx.createRadialGradient(fx,gy()-30,0,fx,gy()-30,260);fg.addColorStop(0,`rgba(255,150,70,${.35*fl})`);fg.addColorStop(1,'rgba(255,150,70,0)');ctx.fillStyle=fg;ctx.fillRect(fx-260,gy()-290,520,320);
+  ctx.fillStyle='#0c0812';ctx.fillRect(fx-60,gy()-90,120,90);ctx.fillStyle=`rgba(255,170,80,${.8*fl})`;ctx.beginPath();ctx.moveTo(fx-30,gy());ctx.quadraticCurveTo(fx,gy()-60*fl,fx+30,gy());ctx.fill();
+  ground('#1a0f17','#3a2430');
+  // patron + table
+  const px=ox+70;ctx.save();ctx.translate(px,gy());ctx.scale(SC()*.85,SC()*.85);ctx.translate(-px,-gy());
+  const calm=S.resolved==='accommodate';
+  ctx.save();ctx.translate(px,gy());ctx.fillStyle='#07040a';
+  const stand=S.phase==='decide'||S.resolved==='avoid'?1:.82;
+  ctx.scale(1.35,1.35*stand);ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(-24,-56);ctx.quadraticCurveTo(0,-74,24,-56);ctx.lineTo(26,0);ctx.fill();ctx.restore();
+  ctx.fillStyle='#07040a';ctx.beginPath();ctx.arc(px,gy()-88*stand-8,14,0,7);ctx.fill();
+  ctx.fillStyle=calm?'rgba(127,216,204,.8)':'rgba(255,170,90,.85)';ctx.fillRect(px-7,gy()-88*stand-11,4,2);ctx.fillRect(px+3,gy()-88*stand-11,4,2);
+  ctx.fillStyle='#1a0e12';ctx.fillRect(px-70,gy()-46,110,8);ctx.fillRect(px-62,gy()-38,6,38);ctx.fillRect(px+28,gy()-38,6,38);
+  ctx.fillStyle='#e7e2ff';for(let i=0;i<4;i++){ctx.save();ctx.translate(px-52+i*12,gy()-48);ctx.rotate(S.resolved||S.phase==='decide'?(hash(i)-.5)*1.2:0);ctx.fillRect(-4,-1,8,2);ctx.restore();}
+  if(calm){ctx.fillStyle='#c98a3a';ctx.fillRect(px-20,gy()-62,12,16);ctx.fillStyle='#f4e3b0';ctx.fillRect(px-20,gy()-64,12,4);}
+  ctx.restore();
+}
+function drawPass(ox){
+  mountain(W*.66-S.cam*.03,gy(),U()*.5,.34);
+  mist(false);
+  ctx.fillStyle='#0a0820';ctx.beginPath();ctx.moveTo(0,gy()+4);for(let x=0;x<=W;x+=30)ctx.lineTo(x,gy()-hash(Math.floor((x+S.cam)/30))*10);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+  const k0=Math.floor(S.cam/260)-1;for(let k=k0;k<k0+W/260+3;k++){if(hash(k+9)>.45)deadtree(k*260-S.cam+hash(k)*120,gy(),U()*.14+hash(k+2)*U()*.1);}
+  if(S.resolved==='compromise'){const rise=Math.min(1,(S.t-S.resT)/4);const lx=ox+lerp(0,W*.66-S.cam*.03-ox,rise),ly=lerp(gy()-60,gy()-U()*.5+30,rise);
+    const g=ctx.createRadialGradient(lx,ly,0,lx,ly,40);g.addColorStop(0,'rgba(242,193,78,.8)');g.addColorStop(1,'rgba(242,193,78,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(lx,ly,40,0,7);ctx.fill();}
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function frame(now){
+  const dt=Math.min(.05,(now-(S.last||now))/1000);S.last=now;S.t+=dt;
+  // update
+  const speed=110;
+  if(S.phase==='walk'){S.cam+=speed*dt;S.walking=true;if(S.cam>=S.stop){S.cam=S.stop;S.walking=false;S.phase='decide';hideCaption();showDecision();}}
+  else if(S.phase==='leave'){S.cam+=speed*dt;S.walking=true;if(S.cam>=S.stop+W*.75&&!S.fadeCb){fadeTo(1,nextScene);}}
+  else S.walking=false;
+  if(S.walking)S.phase2+=dt*7;
+  if(S.fade!==S.fadeTo){const d=dt*1.4;S.fade=S.fade<S.fadeTo?Math.min(S.fadeTo,S.fade+d):Math.max(S.fadeTo,S.fade-d);if(S.fade===S.fadeTo&&S.fadeCb){const cb=S.fadeCb;S.fadeCb=null;cb();}}
+  // draw
+  if(S.phase==='title'){
+    sky('pass');moon(W*.5+H*.22,H*.2,Math.min(W,H)*.06);
+    const h=Math.min(H*.4,W*.5);mountain(W*.5,H*.72,h,.32);
+    mist(false);ctx.fillStyle='#07061a';ctx.fillRect(0,H*.72,W,H);
+    trees(.5,90,H*.12,H*.1,'#0a0820',-H*.08+0);
+    traveler(W*.18,H*.72+2,0,false);
+    mist(true);
+  } else {
+    const sc=SCENES[S.scene];const ox=tx()+GAP()+(S.stop-S.cam);
+    if(sc.theme!=='pub'){sky(sc.theme);moon(W*.2-S.cam*.02,H*.16,Math.min(W,H)*.04);}
+    ({forest:drawForest,stable:drawStable,pub:drawPub,pass:drawPass})[sc.theme](ox);
+    // horse
+    if(sc.theme!=='pub'){
+      if(sc.theme==='stable'&&!S.resolved){horse(ox+20,gy()+2,0,false);S.horseX=ox+20;}
+      else if(S.hasHorse){const target=tx()-60*SC();S.horseX=S.horseX==null?target:lerp(S.horseX,target,Math.min(1,dt*1.2));const moving=S.walking||Math.abs(S.horseX-target)>3;if(moving)S.hph=(S.hph||0)+dt*6;horse(S.horseX,gy()+2,S.hph||0,moving);}
+    }
+    // traveler (go around the root if avoiding)
+    let yo=0,sc2=1;if(sc.theme==='forest'&&S.resolved==='avoid'){const d=ox-tx();if(Math.abs(d)<200){const k=Math.cos(d/200*Math.PI/2);yo=-30*SC()*k;sc2=1-.12*k;}}
+    ctx.save();ctx.translate(tx(),gy()+2+yo);ctx.scale(sc2,sc2);traveler(0,0,S.phase2,S.walking);ctx.restore();
+    if(sc.theme!=='pub')mist(true);
+  }
+  if(S.fade>0){ctx.fillStyle=`rgba(8,7,28,${S.fade})`;ctx.fillRect(0,0,W,H);}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function fadeTo(v,cb){S.fadeTo=v;S.fadeCb=cb||null;}
+
+/* ---------- Title / loading ---------- */
+const statuses=['Lighting the lantern…','Raising the mist…','Waking the Watcher…','The road is ready.'];
+let tipI=0,tipTimer=null;const tipEl=$('tip');
+function showTip(i){tipI=(i+TIPS.length)%TIPS.length;tipEl.innerHTML=TIPS[tipI];$('tipDots').innerHTML=TIPS.map((_,k)=>`<button aria-label="Tip ${k+1}" class="${k===tipI?'on':''}" data-k="${k}"></button>`).join('');
+  $('tipDots').querySelectorAll('button').forEach(b=>b.onclick=()=>{stopTips();showTip(+b.dataset.k);});}
+function stopTips(){clearInterval(tipTimer);tipTimer=null;}
+showTip(0);tipTimer=setInterval(()=>showTip(tipI+1),10000);
+$('tipPrev').onclick=()=>{stopTips();showTip(tipI-1);};$('tipNext').onclick=()=>{stopTips();showTip(tipI+1);};
+(function load(){
+  const dur=reduce?600:3600;const t0=performance.now();
+  const step=()=>{const p=Math.min(1,(performance.now()-t0)/dur);$('loadbar').style.width=(p*100)+'%';
+    $('status').textContent=statuses[Math.min(3,Math.floor(p*3.999))];
+    if(p<1)requestAnimationFrame(step);else (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{$('loadwrap').hidden=true;$('startRow').hidden=false;setupStart();});};
+  step();
+})();
+const SAVE_KEY='mistroad-save-v1';
+function save(next){try{localStorage.setItem(SAVE_KEY,JSON.stringify({next,self:S.self,rel:S.rel,hist:S.hist,hasHorse:S.hasHorse,lantern:S.lantern,at:Date.now()}));}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&Array.isArray(d.hist)&&d.hist.length?d:null;}catch(e){return null;}}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function setupStart(){
+  const d=loadSave();
+  if(d){const where=d.next>=SCENES.length?'your journey’s end':SCENES[d.next].place;
+    $('resume').hidden=false;$('resume').textContent='Continue from '+where;$('begin').textContent='Start a new journey';$('begin').classList.add('alt');
+    $('saveNote').hidden=false;$('saveNote').textContent=`Saved after ${d.hist.length} choice${d.hist.length>1?'s':''}. Self ${d.self}, Relationship ${d.rel}.`;
+    $('resume').focus();}
+  else $('begin').focus();
+}
+function enterGame(fn){fadeTo(1,()=>{clearInterval(tipTimer);$('title').hidden=true;$('hud').hidden=false;fn();});}
+$('begin').onclick=()=>enterGame(()=>{clearSave();reset();});
+$('resume').onclick=()=>{const d=loadSave();if(!d)return enterGame(()=>reset());
+  enterGame(()=>{Object.assign(S,{self:d.self,rel:d.rel,hist:d.hist,hasHorse:d.hasHorse,lantern:d.lantern,horseX:null,fadeCb:null});updateMeters();
+    if(d.next>=SCENES.length){S.scene=SCENES.length-1;$('placeEb').textContent='Journey complete';$('placeNm').textContent=SCENES[S.scene].place;showEnd();}else startScene(d.next);});};
+
+/* ---------- Scene flow ---------- */
+function startScene(i){
+  S.scene=i;S.cam=0;S.resolved=null;
+  const sc=SCENES[i];$('placeEb').textContent=`Stop ${i+1} of ${SCENES.length}`;$('placeNm').textContent=sc.place;
+  if(sc.theme!=='pub'&&S.hasHorse)S.horseX=tx()-60*SC();
+  S.phase='intro';fadeTo(0);
+  $('cardlayer').innerHTML=`<div class="card" role="dialog" aria-label="Story"><div class="eb"><span>Stop ${i+1} of ${SCENES.length}</span><span>${sc.place}</span></div>
+  <p class="story">${sc.intro}</p><button class="go" id="walk">Walk on</button></div>`;
+  $('walk').onclick=()=>{$('cardlayer').innerHTML='';S.phase='walk';};
+  $('walk').focus({preventScroll:true});
+}
+function nextScene(){ $('cardlayer').innerHTML=''; if(S.scene+1<SCENES.length)startScene(S.scene+1); else showEnd(); }
+let capT;function showCaption(t){const c=$('caption');c.textContent=t;c.classList.add('on');clearTimeout(capT);capT=setTimeout(hideCaption,5200);}
+function hideCaption(){$('caption').classList.remove('on');}
+const pips=l=>`<span class="pips" aria-label="Difficulty ${l} of 4">${[1,2,3,4].map(k=>`<i class="${k<=l?'on':''}"></i>`).join('')}</span>`;
+const DIFF=['','Gentle','Steady','Tricky','Hard'];
+function showDecision(){
+  const sc=SCENES[S.scene];
+  $('cardlayer').innerHTML=`<div class="card" role="dialog" aria-label="Decision"><div class="eb"><span>Decision ${S.scene+1} of ${SCENES.length}</span><span>${DIFF[sc.level]} ${pips(sc.level)}</span></div>
+  <h2>${sc.prompt}</h2><div class="choices">${sc.choices.map((c,k)=>`<button class="choice" data-k="${k}"><span class="mode m-${c.mode}">${MODES[c.mode].name}</span><span class="act">${c.label}</span><span class="key">Press ${k+1}</span></button>`).join('')}</div></div>`;
+  document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>choose(+b.dataset.k));
+  document.querySelector('.choice').focus({preventScroll:true});
+}
+const clamp=v=>Math.max(0,Math.min(100,v));
+const sign=v=>v>0?`+${v}`:v<0?`−${-v}`:'±0';
+function choose(k){
+  if(S.phase!=='decide')return;
+  const sc=SCENES[S.scene],c=sc.choices[k];
+  S.self=clamp(S.self+c.ds);S.rel=clamp(S.rel+c.dr);S.hist.push({scene:S.scene,mode:c.mode,self:S.self,rel:S.rel,ds:c.ds,dr:c.dr,label:c.label});
+  S.resolved=c.mode;S.resT=S.t;S.phase='outcome';
+  if(sc.theme==='stable')S.hasHorse=true;
+  if(sc.theme==='pass'&&c.mode==='compromise')S.lantern=false;
+  updateMeters();save(S.scene+1);
+  $('cardlayer').innerHTML=`<div class="card" role="dialog" aria-label="What happened"><div class="eb"><span>You chose to ${MODES[c.mode].name.toLowerCase()}</span><span>${sc.place}</span></div>
+  <p class="story">${c.out}</p>
+  <div class="deltas"><span class="delta s">Self ${sign(c.ds)}</span><span class="delta r">Relationship ${sign(c.dr)}</span></div>
+  <div class="lesson"><span class="mode m-${c.mode}">${MODES[c.mode].name}</span>${MODES[c.mode].def}<br><span class="small">${c.why}</span></div>
+  <button class="go" id="go">${S.scene+1<SCENES.length?'Continue the journey':'See where your road led'}</button></div>`;
+  $('go').onclick=()=>{$('cardlayer').innerHTML='';S.phase='leave';};
+  $('go').focus({preventScroll:true});
+}
+addEventListener('keydown',e=>{if(S.phase==='decide'&&(e.key==='1'||e.key==='2'))choose(+e.key-1);});
+
+/* ---------- Meters + graph ---------- */
+function updateMeters(){$('selfV').textContent=S.self;$('relV').textContent=S.rel;$('selfB').style.width=S.self+'%';$('relB').style.width=S.rel+'%';renderMini();}
+const gx=(rel,size,pad)=>pad+rel/100*(size-2*pad), gyv=(self,size,pad)=>size-pad-self/100*(size-2*pad);
+function graphSVG(size,pad,big){
+  const L=pad,R=size-pad,T=pad,B=size-pad,M=size/2;
+  const lab=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Alegreya Sans SC, sans-serif" font-size="${big?13:8.5}" fill="#a39ed0" letter-spacing=".04em">${t}</text>`;
+  let s=`<rect x="${L}" y="${T}" width="${R-L}" height="${B-T}" rx="${big?10:6}" fill="rgba(58,42,110,.3)" stroke="rgba(185,180,230,.25)"/>
+  <line x1="${M}" y1="${T}" x2="${M}" y2="${B}" stroke="rgba(185,180,230,.15)"/><line x1="${L}" y1="${M}" x2="${R}" y2="${M}" stroke="rgba(185,180,230,.15)"/>`;
+  const o=big?16:9;
+  s+=lab(L+o/2,T+o+2,'Compete','start')+lab(R-o/2,T+o+2,'Collaborate','end')+lab(L+o/2,B-o/2,'Avoid','start')+lab(R-o/2,B-o/2,'Accommodate','end')+lab(M,M+(big?22:-5),'Compromise');
+  if(big){s+=lab(M,size-6,'Relationship (cooperativeness) →')+`<text transform="translate(12 ${M}) rotate(-90)" text-anchor="middle" font-family="Alegreya Sans SC, sans-serif" font-size="13" fill="#a39ed0">Self (assertiveness) →</text>`;}
+  return s;
+}
+function trailPts(size,pad){return [{self:50,rel:50},...S.hist].map(p=>[gx(p.rel,size,pad),gyv(p.self,size,pad)]);}
+function renderMini(){
+  const size=120,pad=6;const pts=trailPts(size,pad);const last=pts[pts.length-1];
+  $('mini').innerHTML=graphSVG(size,pad,false)+`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(242,193,78,.5)" stroke-width="1.5" stroke-dasharray="3 3"/>`+
+   `<g id="dot" style="transform:translate(${last[0]}px,${last[1]}px)"><circle r="9" fill="rgba(242,193,78,.25)"/><circle r="4.5" fill="#f2c14e"/></g>`;
+}
+
+/* ---------- End ---------- */
+function leaning(){const ds=S.self-50,dr=S.rel-50;if(Math.abs(ds)<9&&Math.abs(dr)<9)return'compromise';if(ds>=0&&dr>=0)return'collaborate';if(ds>=0)return'compete';if(dr>=0)return'accommodate';return'avoid';}
+function showEnd(){
+  const size=300,pad=34;const pts=trailPts(size,pad);const lean=leaning();
+  const counts={};S.hist.forEach(h=>counts[h.mode]=(counts[h.mode]||0)+1);
+  const svg=journeySVG(size,pad);
+  $('end').innerHTML=`<div class="inner">
+    <div><p class="small" style="font-family:var(--f-label);letter-spacing:.1em;margin:0 0 .3rem">The far side of the pass</p><h2>Your road through the mist</h2></div>
+    <p class="lead">You finished with Self at ${S.self} and Relationship at ${S.rel}. Overall your road leaned toward <span class="mode m-${lean}">${MODES[lean].name}</span>. ${MODES[lean].def}</p>
+    <div class="endgrid">${svg}<ol class="log">${S.hist.map((h,i)=>`<li><span class="n">${i+1}</span><div><span class="mode m-${h.mode}">${MODES[h.mode].name}</span> <span class="p">${SCENES[h.scene].place}</span><div>${h.label}</div>${barPair(h)}<div class="small">${effect(h)}</div></div></li>`).join('')}</ol></div>
+    <div class="reflect"><h3>Talk it over</h3><ol>
+      <li>Which choice felt most natural to you? Which mode does that sound like in your real work?</li>
+      <li>The root, the mare, the stranger and the Watcher each needed something different. When did the relationship matter most?</li>
+      <li>Think of a conflict you are in now. What would each of the five modes look like there?</li></ol></div>
+    <p class="small">There is no losing on this road. Every mode has a time and a cost. The skill is choosing one on purpose.</p>
+    <div class="row"><button class="go" id="again">Walk the road again</button><button class="ghost" id="endGuide">Open journey history</button></div>
+  </div>`;
+  $('end').hidden=false;$('again').onclick=reset;$('endGuide').onclick=openGuide;$('again').focus({preventScroll:true});$('end').scrollTop=0;
+  S.phase='done';fadeTo(.4);
+}
+function reset(){clearSave();Object.assign(S,{self:50,rel:50,hist:[],hasHorse:false,lantern:true,horseX:null,fadeCb:null});$('cardlayer').innerHTML='';$('guide').hidden=true;updateMeters();$('end').hidden=true;startScene(0);}
+let armT;$('restart').onclick=()=>{const b=$('restart');
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.innerHTML='Restart<span class="lg"> journey</span>';},3500);return;}
+  clearTimeout(armT);b.classList.remove('arm');b.innerHTML='Restart<span class="lg"> journey</span>';fadeTo(1,reset);};
+
+/* ---------- Guide ---------- */
+function journeySVG(size,pad){const pts=trailPts(size,pad);
+  return `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Your path on the conflict modes graph">${graphSVG(size,pad,true)}
+    <polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>
+    ${pts.map((p,i)=>i===0?`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="none" stroke="#a39ed0" stroke-width="1.5"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="10" fill="#1d1648" stroke="#f2c14e" stroke-width="1.5"/><text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="12" fill="#f2c14e">${i}</text>`).join('')}
+    ${pts.length===1?`<text x="${pts[0][0]+10}" y="${pts[0][1]+16}" font-family="Alegreya Sans SC, sans-serif" font-size="12" fill="#a39ed0">Start</text>`:''}</svg>`;}
+function effect(h){
+  if(h.ds>0&&h.dr>0)return'Raised both Self and Relationship';
+  if(h.ds>0&&h.dr<0)return'Gained Self at a cost to Relationship';
+  if(h.ds<0&&h.dr>0)return'Gave up some Self to build Relationship';
+  if(h.ds<0&&h.dr<0)return'Lowered both Self and Relationship';
+  if(h.ds<0)return'Gave up some Self; Relationship unchanged';
+  if(h.dr<0)return'Cost Relationship; Self unchanged';
+  return'No change';}
+const barPair=h=>`<div class="mini2"><span class="s" style="--v:${Math.abs(h.ds)*4}px" data-neg="${h.ds<0}">Self ${sign(h.ds)}</span><span class="r" style="--v:${Math.abs(h.dr)*4}px" data-neg="${h.dr<0}">Relationship ${sign(h.dr)}</span></div>`;
+function lessonSoFar(){
+  const n=S.hist.length; if(!n)return'Your choices will appear here as you make them. Watch how each one moves Self and Relationship.';
+  const trade=S.hist.filter(h=>(h.ds>0&&h.dr<0)||(h.ds<0&&h.dr>0)).length, both=S.hist.filter(h=>h.ds>0&&h.dr>0).length, lost=S.hist.filter(h=>h.ds<=0&&h.dr<=0&&(h.ds<0||h.dr<0)).length;
+  const parts=[];
+  if(trade)parts.push(`${trade} traded one concern for the other`);
+  if(both)parts.push(`${both} raised both`);
+  if(lost)parts.push(`${lost} gave ground on both`);
+  return `Of your ${n} choice${n>1?'s':''} so far, ${parts.join(', ')}. You are at Self ${S.self} and Relationship ${S.rel}.`;}
+function openGuide(){
+  const size=300,pad=34;
+  $('guide').innerHTML=`<div class="inner guide"><div class="row" style="justify-content:space-between;align-items:center"><h2>Your journey</h2><button class="ghost" id="closeGuide">Back to the road</button></div>
+  <p class="lead">Every conflict asks two questions. How much do I push for what I need (Self)? How much do I work with the other person (Relationship)? Each choice moves you on this map.</p>
+  <div class="endgrid">${journeySVG(size,pad)}
+    ${S.hist.length?`<ol class="log">${S.hist.map((h,i)=>`<li><span class="n">${i+1}</span><div><span class="mode m-${h.mode}">${MODES[h.mode].name}</span> <span class="p">${SCENES[h.scene].place}</span><div>${h.label}</div>${barPair(h)}<div class="small">${effect(h)}</div></div></li>`).join('')}</ol>`:`<p class="small" style="margin:0">No choices yet. Your first decision in the Hollow Wood will appear here.</p>`}</div>
+  <div class="reflect"><h3>What your road shows so far</h3><p style="margin:0 0 .5rem">${lessonSoFar()}</p>
+    <p class="small" style="margin:0">The lesson of TKI: most responses to conflict trade one concern against the other. Compete raises Self and costs Relationship. Accommodate does the reverse. Avoid gives up on both, and Compromise gets a little of each. Only Collaborate raises both, and it asks the most time and attention. No mode is always right; the skill is choosing one on purpose.</p></div>
+  <h3 style="margin:.4rem 0 0">The five modes</h3>
+  <dl>${Object.entries(MODES).map(([k,m])=>`<div><dt><span class="mode m-${k}">${m.name}</span></dt><dd>${m.def}</dd></div>`).join('')}</dl></div>`;
+  $('guide').hidden=false;$('guide').scrollTop=0;$('closeGuide').onclick=()=>{$('guide').hidden=true;};$('closeGuide').focus({preventScroll:true});
+}
+$('openGuide').onclick=openGuide;$('journeyBtn').onclick=openGuide;
+addEventListener('keydown',e=>{if(e.key==='Escape')$('guide').hidden=true;});
+})();
+</script>
