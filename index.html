@@ -228,6 +228,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .c-mid{left:50%;top:50%;transform:translate(-50%,24px)}
 .corner.lit{color:#1a1240;background:var(--ember);border-color:var(--ember);box-shadow:0 0 18px rgba(242,193,78,.6)}
 .token{position:absolute;left:50%;top:50%;width:0;height:0;transition:left 1s cubic-bezier(.5,0,.2,1),top 1s cubic-bezier(.5,0,.2,1)}
+.field{touch-action:none;cursor:grab}
+.token.dragging{transition:none}
 .token i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff2b0 0 30%,#f2c14e 45%,rgba(242,193,78,0) 72%);box-shadow:0 0 26px 10px rgba(242,193,78,.35);animation:glow 2s ease-in-out infinite}
 .edge{position:absolute;display:flex;align-items:center;gap:4px;font-family:var(--f-label);font-weight:700;letter-spacing:.05em;font-size:.8rem;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);white-space:nowrap;z-index:2}
 .edge:disabled{cursor:default;opacity:.45}.edge.on:disabled{opacity:1}
@@ -666,7 +668,8 @@ function boardHTML(active){
     <div class="token" id="token"><i></i></div></div>
     ${edge('temple','top')}${edge('family','bottom')}${edge('machine','left')}${edge('jungle','right')}
     <span class="axis ax-y">More Self ↑</span><span class="axis ax-x">More Relationship →</span></div>`;}
-function setToken(sv,rv){const t=$('token');if(!t)return;t.style.left=rv+'%';t.style.top=(100-sv)+'%';
+let lastTok=[50,50];
+function setToken(sv,rv){lastTok=[sv,rv];const t=$('token');if(!t)return;t.style.left=rv+'%';t.style.top=(100-sv)+'%';
   const m=nearest(sv,rv),near=Math.hypot(MODE_PTS[m][0]-sv,MODE_PTS[m][1]-rv)<22;
   document.querySelectorAll('#board .corner').forEach(c=>c.classList.toggle('lit',near&&c.dataset.m===m));}
 const PAIRS={compete:['temple','machine'],collaborate:['temple','jungle'],accommodate:['family','jungle'],avoid:['family','machine']};
@@ -683,7 +686,7 @@ const MAIN=[
 const FRAMEDECK=[
   {type:'info',step:'Four lenses',title:'Four lenses',text:'You can look at the same conflict through four lenses. Each one moves one slider. To reach a conflict mode, you combine two of them.',ex:'<b>Culture, Structure, Influence and People</b>Culture and People move Self. Influence and Structure move Relationship.',swing:true},
   ...Object.keys(FRAMES).map((k,i)=>({type:'frame',step:`Lens ${i+1} of 4`,frame:k})),
-  {type:'combo',step:'Try it',title:'Two lenses, one mode',text:'Focus on two lenses and watch the lantern move to a mode.'},
+  {type:'combo',step:'Try it',title:'Two lenses, one mode',text:'Tap two lenses to move the lantern, or drag the lantern to a mode to see which two lenses take you there.'},
   {type:'end',step:'Ready',title:'You can choose your lens',text:'When a conflict pulls you somewhere you don’t want to be, try another frame. It can change where and how you go.',ex:'<b>Your journey</b>The traveler walks on alone and stops when a choice is needed. Watch the sliders.',s:50,r:50}
 ];
 let introTO=null,deck=MAIN,introI=0,swingT=null,leverT=null,introDone=null,ist={};
@@ -725,9 +728,22 @@ function renderIntro(){
     const upd=()=>{const [sv,rv]=result();setToken(sv,rv);
       document.querySelectorAll('#board .edge').forEach(b=>{const on=ist.sel.includes(b.dataset.f);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
       const names=ist.sel.map(k=>FRAMES[k].name);
-      $('readout').innerHTML=ist.sel.length<2?(ist.sel.length?`Focusing on <b>${names[0]}</b>. Add a second lens to pick a corner.`:'Tap two lenses on the edges to move toward a mode.')
+      $('readout').innerHTML=ist.sel.length<2?(ist.sel.length?`Focusing on <b>${names[0]}</b>. Add a second lens to pick a corner.`:'Tap two lenses, or drag the lantern to a mode.')
         :`${names.join(' + ')} brings you to ${chip(nearest(sv,rv))}`+(nearest(sv,rv)==='compromise'?`<br><span class="small">These two pull against each other, so you meet in the middle.</span>`:'');};
     document.querySelectorAll('#board .edge').forEach(b=>b.onclick=()=>{const k=b.dataset.f;if(ist.sel.includes(k))ist.sel=ist.sel.filter(x=>x!==k);else{ist.sel.push(k);if(ist.sel.length>2)ist.sel.shift();}upd();});
+    /* drag the lantern: lenses light up for the mode you're nearest */
+    const field=document.querySelector('#board .field'),tok=$('token');
+    const pairFor=m=>m==='compromise'?['temple','family']:PAIRS[m];
+    const at=e=>{const r=field.getBoundingClientRect();const rv=Math.max(4,Math.min(96,(e.clientX-r.left)/r.width*100)),sv=Math.max(4,Math.min(96,100-(e.clientY-r.top)/r.height*100));return [sv,rv];};
+    let dragging=false;
+    field.addEventListener('pointerdown',e=>{dragging=true;field.setPointerCapture(e.pointerId);tok.classList.add('dragging');move(e);e.preventDefault();});
+    const move=e=>{if(!dragging)return;const [sv,rv]=at(e);setToken(sv,rv);const m=nearest(sv,rv),pr=pairFor(m);
+      document.querySelectorAll('#board .edge').forEach(b=>{b.classList.toggle('on',pr.includes(b.dataset.f));});
+      $('readout').innerHTML=`Heading for ${chip(m)}: ${pr.map(k=>FRAMES[k].name).join(' + ')}`;};
+    field.addEventListener('pointermove',move);
+    const drop=()=>{if(!dragging)return;dragging=false;tok.classList.remove('dragging');const m=nearest(...lastTok);ist.sel=[...pairFor(m)];upd();
+      if(m==='compromise')$('readout').innerHTML+=`<br><span class="small">Structure + Influence also lands here.</span>`;};
+    field.addEventListener('pointerup',drop);field.addEventListener('pointercancel',drop);
     upd();}
   else if(it.type==='frame'){const f=FRAMES[it.frame];setDial(50,50);
     $('introExtra').innerHTML=boardHTML([it.frame]);setToken(50,50);document.querySelectorAll('#board .edge').forEach(b=>{b.disabled=true;});
