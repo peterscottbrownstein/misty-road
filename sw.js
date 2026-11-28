@@ -1,5 +1,5 @@
 // Offline support for The Mist Road. Version changes whenever the game changes.
-const CACHE = 'mist-road-87f83f4017';
+const CACHE = 'mist-road-c94a8b1adf';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

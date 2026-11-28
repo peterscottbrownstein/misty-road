@@ -211,6 +211,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .readout .mode{margin:0 2px}
 .hit{color:#c9f07a;font-family:var(--f-label);font-weight:700;letter-spacing:.04em;animation:fadeUp .4s both}
 .fchip{display:inline-block;font-family:var(--f-label);font-weight:700;letter-spacing:.08em;font-size:.8rem;color:var(--ember);border:1px solid var(--ember);border-radius:999px;padding:2px 10px;margin-bottom:.5rem}
+.pairs{display:block;margin-top:8px;font-size:.9rem;line-height:1.9}
 .orig{display:block;margin-top:6px;font-size:.82rem;color:var(--dim)}
 .lever{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;border:1px dashed var(--line)}
 .lv-name{font-family:var(--f-display);font-size:1.15rem}
@@ -218,7 +219,13 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lv-arrow.s{color:var(--self)}.lv-arrow.r{color:var(--rel)}
 .fbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .fbtn{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(58,42,110,.3);transition:border-color .2s,transform .15s}
-.fbtn:hover{border-color:var(--ember)}.fbtn:active{transform:scale(.97)}
+.fbtn:hover{border-color:var(--ember)}
+.fbtn.on{border-color:var(--ember);background:rgba(242,193,78,.14);box-shadow:0 0 14px rgba(242,193,78,.25)}
+.goals{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.goalbtn{font-family:var(--f-label);font-weight:700;letter-spacing:.06em;font-size:.76rem;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:transparent;opacity:.6}
+.goalbtn.on{opacity:1;background:rgba(255,255,255,.08)}
+#introExtra{display:grid;gap:10px}
+#introExtra .fbtns{margin-top:0}.fbtn:active{transform:scale(.97)}
 .fbtn b{font-family:var(--f-display);font-weight:400;font-size:1.05rem}
 .fbtn span{font-family:var(--f-label);font-size:.78rem;letter-spacing:.05em;color:var(--dim)}
 #steerReset{margin-top:6px}
@@ -622,6 +629,7 @@ const FRAMES={
     text:'Organizations exist to serve people. Listen, show warmth, and put the other person’s needs at the center.',
     ex:'A colleague snaps at you. You set your agenda aside and ask what is going on for them.'}
 };
+const PAIRS={compete:['temple','machine'],collaborate:['temple','jungle'],accommodate:['family','jungle'],avoid:['family','machine']};
 const MAIN=[
   {type:'info',step:'Before you set out',title:'Two pulls in every conflict',text:'When people disagree, two things pull on you at once. <b style="color:var(--self)">Self</b> is how hard you push for what you need. <b style="color:var(--rel)">Relationship</b> is how much you work with the other person.',ex:'<b>Watch the two sliders</b>Every choice on the road moves them. There are five ways to meet a conflict, and each one sets them differently.',swing:true},
   {type:'info',step:'Mode 1 of 5',mode:'compete',s:92,r:10,text:'You push hard for what you want and give little weight to what the other side needs.',ex:'<b>Example</b>Two teams want the same meeting room. You book it first and refuse to give it up.'},
@@ -629,13 +637,12 @@ const MAIN=[
   {type:'info',step:'Mode 3 of 5',mode:'avoid',s:10,r:10,text:'You step back from the conflict. Neither your needs nor theirs get dealt with, at least for now.',ex:'<b>Example</b>A tense topic comes up in a meeting and you change the subject, hoping it fades.'},
   {type:'info',step:'Mode 4 of 5',mode:'compromise',s:52,r:52,text:'Each side gives up part of what it wanted to reach a fair middle ground quickly.',ex:'<b>Example</b>You and a coworker both want Friday off, so you each take half the day.'},
   {type:'info',step:'Mode 5 of 5',mode:'collaborate',s:92,r:92,text:'You work together until you find an answer that fully meets both sides’ needs. It takes the most time and trust.',ex:'<b>Example</b>Two teams sit down, explain what they really need, and build a plan that works for both.'},
-  {type:'try',step:'Try it',title:'Move the sliders',text:'Drag Self and Relationship and watch which mode you land in.'},
   {type:'fork',step:'Ready',title:'No mode is always right',text:'Each one costs something and gives something. There is no losing on this road, only choices and what they do to Self and Relationship.',ex:'<b>Two ways forward</b>Set out now, or first learn four lenses that can shift where you land: Culture, Structure, Influence and People.',s:50,r:50}
 ];
 const FRAMEDECK=[
-  {type:'info',step:'Four lenses',title:'Four lenses',text:'You can look at the same conflict through four lenses. Each one draws your attention to something different and shifts how you respond.',ex:'<b>Culture, Structure, Influence and People</b>Each one gives a small nudge to one slider. Watch which one it moves.',swing:true},
+  {type:'info',step:'Four lenses',title:'Four lenses',text:'You can look at the same conflict through four lenses. Each one moves one slider. To reach a conflict mode, you combine two of them.',ex:'<b>Culture, Structure, Influence and People</b>Culture and People move Self. Influence and Structure move Relationship.',swing:true},
   ...Object.keys(FRAMES).map((k,i)=>({type:'frame',step:`Lens ${i+1} of 4`,frame:k})),
-  {type:'try',step:'Try it',title:'Try the lenses',text:'Drag the sliders, or tap a lens to nudge them, and see which mode you land in.',lenses:true},
+  {type:'combo',step:'Try it',title:'Two lenses, one mode',text:'Pick where you want to land, then choose two lenses to get there.'},
   {type:'end',step:'Ready',title:'You can choose your lens',text:'When a conflict pulls you somewhere you don’t want to be, try another frame. It can change where and how you go.',ex:'<b>Your journey</b>The traveler walks on alone and stops when a choice is needed. Watch the sliders.',s:50,r:50}
 ];
 let introTO=null,deck=MAIN,introI=0,swingT=null,leverT=null,introDone=null,ist={};
@@ -657,7 +664,7 @@ function renderIntro(){
   else head=`${it.mode?chip(it.mode):''}<h2>${it.mode?MODES[it.mode].name:it.title}</h2><p>${it.text}</p>`;
   $('introBody').innerHTML=`<div class="reveal">${head}</div>`;
   let ex=it.ex||'';
-  if(it.type==='frame'){const f=FRAMES[it.frame];ex=`<b>Example</b>${f.ex}<span class="orig">Looks at: ${f.focus}.</span>`;}
+  if(it.type==='frame'){const f=FRAMES[it.frame];const pr=Object.entries(PAIRS).filter(([m,ks])=>ks.includes(it.frame)).map(([m,ks])=>`${chip(m)} with ${FRAMES[ks.find(x=>x!==it.frame)].name}`).join(' &nbsp;\u00b7&nbsp; ');ex=`<b>Example</b>${f.ex}<span class="orig">Looks at: ${f.focus}.</span><span class="pairs">Helps you reach: ${pr}</span>`;}
   $('introEx').innerHTML=ex?`<div class="reveal"><div>${ex}</div></div>`:'';
   $('introDots').innerHTML=deck.map((_,k)=>`<i class="${k===introI?'on':''}"></i>`).join('');
   $('introBack').style.visibility=(introI||deck===FRAMEDECK)?'visible':'hidden';
@@ -671,9 +678,22 @@ function renderIntro(){
     ist.onDial=(s,r)=>{if(ist.lock)return;const m=nearest(s,r);if(m===it.targets[t]&&Math.hypot(MODE_PTS[m][0]-s,MODE_PTS[m][1]-r)<28){ist.lock=true;
       $('readout').innerHTML=`<span class="hit">✓ That’s ${chip(m)}</span>`;
       setTimeout(()=>{t++;ist.lock=false;if(t<it.targets.length){show();}else{$('readout').innerHTML=`<span class="hit">✓ All three found. Nicely done.</span>`;}},1100);}};}
+  else if(it.type==='combo'){setDial(50,50);ist.sel=[];ist.goal=null;
+    const result=()=>{let sv=50,rv=50;ist.sel.forEach(k=>{sv+=FRAMES[k].ds*38;rv+=FRAMES[k].dr*38;});return [sv,rv];};
+    const draw=()=>{const [sv,rv]=result();const m=ist.sel.length===2?nearest(sv,rv):null;
+      const names=ist.sel.map(k=>FRAMES[k].name);
+      let msg=ist.sel.length<2?`<span class="small">Choose ${2-ist.sel.length} more lens${ist.sel.length?'':'es'}.</span>`:`${names.join(' + ')} = ${chip(m)}`;
+      if(m&&ist.goal){msg+=m===ist.goal?` <span class="hit">✓ You reached your goal</span>`:` <span class="small">Not ${MODES[ist.goal].name} yet. Try a different pair.</span>`;}
+      if(m==='compromise')msg+=`<br><span class="small">These two pull in opposite directions, so you meet in the middle.</span>`;
+      $('introExtra').innerHTML=`<div class="goals"><span class="small">Goal:</span>${Object.keys(MODES).map(k=>`<button class="goalbtn m-${k} ${ist.goal===k?'on':''}" data-g="${k}">${MODES[k].name}</button>`).join('')}</div>
+      <div class="fbtns">${Object.entries(FRAMES).map(([k,f])=>`<button class="fbtn ${ist.sel.includes(k)?'on':''}" data-f="${k}" aria-pressed="${ist.sel.includes(k)}"><b>${f.name}</b><span>${f.ds>0||f.dr>0?'▲':'▼'} ${f.arrow}</span></button>`).join('')}</div>
+      <div class="readout" id="readout">${msg}</div>`;
+      $('introExtra').querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{const k=b.dataset.f;if(ist.sel.includes(k))ist.sel=ist.sel.filter(x=>x!==k);else{ist.sel.push(k);if(ist.sel.length>2)ist.sel.shift();}setDial(...result());draw();});
+      $('introExtra').querySelectorAll('.goalbtn').forEach(b=>b.onclick=()=>{ist.goal=ist.goal===b.dataset.g?null:b.dataset.g;draw();});};
+    draw();}
   else if(it.type==='frame'){const f=FRAMES[it.frame];setDial(50,50);
     $('introExtra').innerHTML=`<div class="lever"><span class="lv-name">${f.name}</span><span class="lv-arrow ${f.ds?'s':'r'}">${f.ds>0||f.dr>0?'▲':'▼'} ${f.arrow}</span></div>`;
-    let on=false;const tick=()=>{on=!on;setDial(on?50+f.ds*15:50,on?50+f.dr*15:50);};introTO=setTimeout(tick,500);leverT=setInterval(tick,1700);}
+    let on=false;const tick=()=>{on=!on;setDial(on?50+f.ds*38:50,on?50+f.dr*38:50);};introTO=setTimeout(tick,500);leverT=setInterval(tick,1700);}
   else if(it.type==='steer'){let rd=0;
     const start=()=>{const R=it.rounds[rd];ist.used=[];setDial(...R.from);draw();};
     const draw=()=>{const R=it.rounds[rd];const m=nearest(dialS,dialR);
