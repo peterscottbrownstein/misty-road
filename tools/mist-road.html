@@ -559,7 +559,7 @@ function frame(now){
     sky('pass');moon(W*.5+H*.22,H*.2,Math.min(W,H)*.06);
     const h=Math.min(H*.4,W*.5);mountain(W*.5,H*.72,h,.32);
     mist(false);ctx.fillStyle='#07061a';ctx.fillRect(0,H*.72,W,H);
-    trees(.5,90,H*.12,H*.1,'#0a0820',-H*.08+0);
+    trees(.5,90,Math.min(H*.12,W*.22),Math.min(H*.1,W*.18),'#0a0820',H*.72-gy()+2);
     traveler(W*.18,H*.72+2,0,false);
     mist(true);
   } else {
