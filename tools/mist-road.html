@@ -203,6 +203,22 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .fbtn{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(58,42,110,.3);transition:border-color .2s,transform .15s}
 .fbtn:hover{border-color:var(--ember)}
+.board{position:relative;width:min(100%,360px);margin:6px auto 4px;padding:34px 40px 40px;box-sizing:border-box}
+.field{position:relative;aspect-ratio:1;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(120,100,220,.22),rgba(20,16,50,.4) 70%);border:1px solid var(--line);overflow:hidden}
+.mist-ring{position:absolute;inset:18%;border-radius:50%;border:1px dashed rgba(185,180,230,.18)}
+.corner{position:absolute;font-family:var(--f-label);font-weight:700;letter-spacing:.06em;font-size:.74rem;padding:4px 7px;border-radius:8px;border:1px solid var(--line);background:rgba(8,7,28,.55);color:var(--dim);transition:all .5s}
+.c-tl{left:6px;top:6px}.c-tr{right:6px;top:6px}.c-bl{left:6px;bottom:6px}.c-br{right:6px;bottom:6px}
+.c-mid{left:50%;top:50%;transform:translate(-50%,24px)}
+.corner.lit{color:#1a1240;background:var(--ember);border-color:var(--ember);box-shadow:0 0 18px rgba(242,193,78,.6)}
+.token{position:absolute;left:50%;top:50%;width:0;height:0;transition:left 1s cubic-bezier(.5,0,.2,1),top 1s cubic-bezier(.5,0,.2,1)}
+.token i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff2b0 0 30%,#f2c14e 45%,rgba(242,193,78,0) 72%);box-shadow:0 0 26px 10px rgba(242,193,78,.35);animation:glow 2s ease-in-out infinite}
+.edge{position:absolute;display:flex;align-items:center;gap:4px;font-family:var(--f-label);font-weight:700;letter-spacing:.05em;font-size:.8rem;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);white-space:nowrap;z-index:2}
+.edge:disabled{cursor:default;opacity:.45}.edge.on:disabled{opacity:1}
+.edge .ea{font-size:.7rem}
+.edge.on{border-color:var(--ember);color:var(--ember);box-shadow:0 0 14px rgba(242,193,78,.35)}
+.e-top{top:2px;left:50%;transform:translateX(-50%)}.e-bottom{bottom:6px;left:50%;transform:translateX(-50%)}
+.e-left{left:20px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}.e-right{right:20px;top:50%;transform:translate(50%,-50%) rotate(90deg)}
+.axis{display:none}
 .fbtn.on{border-color:var(--ember);background:rgba(242,193,78,.14);box-shadow:0 0 14px rgba(242,193,78,.25)}
 .goals{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .goalbtn{font-family:var(--f-label);font-weight:700;letter-spacing:.06em;font-size:.76rem;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:transparent;opacity:.6}
@@ -612,6 +628,17 @@ const FRAMES={
     text:'Organizations exist to serve people. Listen, show warmth, and put the other person’s needs at the center.',
     ex:'A colleague snaps at you. You set your agenda aside and ask what is going on for them.'}
 };
+function boardHTML(active){
+  const edge=(k,pos)=>{const f=FRAMES[k];return `<button class="edge e-${pos} ${active&&active.includes(k)?'on':''}" data-f="${k}" aria-pressed="${!!(active&&active.includes(k))}"><span class="ea">${{top:'▲',bottom:'▼',left:'◀',right:'▶'}[pos]}</span>${f.name}</button>`;};
+  const corner=(m,pos)=>`<div class="corner c-${pos}" data-m="${m}">${MODES[m].name}</div>`;
+  return `<div class="board" id="board"><div class="field"><div class="mist-ring"></div>
+    ${corner('compete','tl')}${corner('collaborate','tr')}${corner('avoid','bl')}${corner('accommodate','br')}${corner('compromise','mid')}
+    <div class="token" id="token"><i></i></div></div>
+    ${edge('temple','top')}${edge('family','bottom')}${edge('machine','left')}${edge('jungle','right')}
+    <span class="axis ax-y">More Self ↑</span><span class="axis ax-x">More Relationship →</span></div>`;}
+function setToken(sv,rv){const t=$('token');if(!t)return;t.style.left=rv+'%';t.style.top=(100-sv)+'%';
+  const m=nearest(sv,rv),near=Math.hypot(MODE_PTS[m][0]-sv,MODE_PTS[m][1]-rv)<22;
+  document.querySelectorAll('#board .corner').forEach(c=>c.classList.toggle('lit',near&&c.dataset.m===m));}
 const PAIRS={compete:['temple','machine'],collaborate:['temple','jungle'],accommodate:['family','jungle'],avoid:['family','machine']};
 const MAIN=[
   {type:'info',step:'Before you set out',title:'Two pulls in every conflict',text:'When people disagree, two things pull on you at once. <b style="color:var(--self)">Self</b> is how hard you push for what you need. <b style="color:var(--rel)">Relationship</b> is how much you work with the other person.',ex:'<b>Watch the two sliders</b>Every choice on the road moves them. There are five ways to meet a conflict, and each one sets them differently.',swing:true},
@@ -620,12 +647,13 @@ const MAIN=[
   {type:'info',step:'Mode 3 of 5',mode:'avoid',s:10,r:10,text:'You step back from the conflict. Neither your needs nor theirs get dealt with, at least for now.',ex:'<b>Example</b>A tense topic comes up in a meeting and you change the subject, hoping it fades.'},
   {type:'info',step:'Mode 4 of 5',mode:'compromise',s:52,r:52,text:'Each side gives up part of what it wanted to reach a fair middle ground quickly.',ex:'<b>Example</b>You and a coworker both want Friday off, so you each take half the day.'},
   {type:'info',step:'Mode 5 of 5',mode:'collaborate',s:92,r:92,text:'You work together until you find an answer that fully meets both sides’ needs. It takes the most time and trust.',ex:'<b>Example</b>Two teams sit down, explain what they really need, and build a plan that works for both.'},
+  {type:'try',step:'Try it',title:'Move the sliders',text:'Drag Self and Relationship and watch which mode you land in.'},
   {type:'fork',step:'Ready',title:'No mode is always right',text:'Each one costs something and gives something. There is no losing on this road, only choices and what they do to Self and Relationship.',ex:'<b>Two ways forward</b>Set out now, or first learn four lenses that can shift where you land: Culture, Structure, Influence and People.',s:50,r:50}
 ];
 const FRAMEDECK=[
   {type:'info',step:'Four lenses',title:'Four lenses',text:'You can look at the same conflict through four lenses. Each one moves one slider. To reach a conflict mode, you combine two of them.',ex:'<b>Culture, Structure, Influence and People</b>Culture and People move Self. Influence and Structure move Relationship.',swing:true},
   ...Object.keys(FRAMES).map((k,i)=>({type:'frame',step:`Lens ${i+1} of 4`,frame:k})),
-  {type:'combo',step:'Try it',title:'Two lenses, one mode',text:'Pick where you want to land, then choose two lenses to get there.'},
+  {type:'combo',step:'Try it',title:'Two lenses, one mode',text:'Focus on two lenses and watch the lantern move to a mode.'},
   {type:'end',step:'Ready',title:'You can choose your lens',text:'When a conflict pulls you somewhere you don’t want to be, try another frame. It can change where and how you go.',ex:'<b>Your journey</b>The traveler walks on alone and stops when a choice is needed. Watch the sliders.',s:50,r:50}
 ];
 let introTO=null,deck=MAIN,introI=0,swingT=null,leverT=null,introDone=null,ist={};
@@ -639,7 +667,7 @@ function setDial(sv,rv,instant){dialS=sv;dialR=rv;const d=$('intro').querySelect
 const chip=m=>`<span class="mode m-${m}">${MODES[m].name}</span>`;
 function renderIntro(){
   const it=deck[introI];clearInterval(swingT);clearInterval(leverT);clearTimeout(introTO);ist={};
-  const dial=$('intro').querySelector('.dial');dial.classList.toggle('live',it.type==='try');
+  const dial=$('intro').querySelector('.dial');dial.classList.toggle('live',it.type==='try');dial.hidden=(it.type==='frame'||it.type==='combo');
   $('introExtra').innerHTML='';$('introAlt').hidden=true;$('introNext').disabled=false;
   $('introStep').textContent=it.step;
   let head;
@@ -661,22 +689,19 @@ function renderIntro(){
     ist.onDial=(s,r)=>{if(ist.lock)return;const m=nearest(s,r);if(m===it.targets[t]&&Math.hypot(MODE_PTS[m][0]-s,MODE_PTS[m][1]-r)<28){ist.lock=true;
       $('readout').innerHTML=`<span class="hit">✓ That’s ${chip(m)}</span>`;
       setTimeout(()=>{t++;ist.lock=false;if(t<it.targets.length){show();}else{$('readout').innerHTML=`<span class="hit">✓ All three found. Nicely done.</span>`;}},1100);}};}
-  else if(it.type==='combo'){setDial(50,50);ist.sel=[];ist.goal=null;
+  else if(it.type==='combo'){ist.sel=[];
     const result=()=>{let sv=50,rv=50;ist.sel.forEach(k=>{sv+=FRAMES[k].ds*38;rv+=FRAMES[k].dr*38;});return [sv,rv];};
-    const draw=()=>{const [sv,rv]=result();const m=ist.sel.length===2?nearest(sv,rv):null;
+    $('introExtra').innerHTML=boardHTML([])+`<div class="readout" id="readout"></div>`;
+    const upd=()=>{const [sv,rv]=result();setToken(sv,rv);
+      document.querySelectorAll('#board .edge').forEach(b=>{const on=ist.sel.includes(b.dataset.f);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
       const names=ist.sel.map(k=>FRAMES[k].name);
-      let msg=ist.sel.length<2?`<span class="small">Choose ${2-ist.sel.length} more lens${ist.sel.length?'':'es'}.</span>`:`${names.join(' + ')} = ${chip(m)}`;
-      if(m&&ist.goal){msg+=m===ist.goal?` <span class="hit">✓ You reached your goal</span>`:` <span class="small">Not ${MODES[ist.goal].name} yet. Try a different pair.</span>`;}
-      if(m==='compromise')msg+=`<br><span class="small">These two pull in opposite directions, so you meet in the middle.</span>`;
-      $('introExtra').innerHTML=`<div class="goals"><span class="small">Goal:</span>${Object.keys(MODES).map(k=>`<button class="goalbtn m-${k} ${ist.goal===k?'on':''}" data-g="${k}">${MODES[k].name}</button>`).join('')}</div>
-      <div class="fbtns">${Object.entries(FRAMES).map(([k,f])=>`<button class="fbtn ${ist.sel.includes(k)?'on':''}" data-f="${k}" aria-pressed="${ist.sel.includes(k)}"><b>${f.name}</b><span>${f.ds>0||f.dr>0?'▲':'▼'} ${f.arrow}</span></button>`).join('')}</div>
-      <div class="readout" id="readout">${msg}</div>`;
-      $('introExtra').querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{const k=b.dataset.f;if(ist.sel.includes(k))ist.sel=ist.sel.filter(x=>x!==k);else{ist.sel.push(k);if(ist.sel.length>2)ist.sel.shift();}setDial(...result());draw();});
-      $('introExtra').querySelectorAll('.goalbtn').forEach(b=>b.onclick=()=>{ist.goal=ist.goal===b.dataset.g?null:b.dataset.g;draw();});};
-    draw();}
+      $('readout').innerHTML=ist.sel.length<2?(ist.sel.length?`Focusing on <b>${names[0]}</b>. Add a second lens to pick a corner.`:'Tap two lenses on the edges to move toward a mode.')
+        :`${names.join(' + ')} brings you to ${chip(nearest(sv,rv))}`+(nearest(sv,rv)==='compromise'?`<br><span class="small">These two pull against each other, so you meet in the middle.</span>`:'');};
+    document.querySelectorAll('#board .edge').forEach(b=>b.onclick=()=>{const k=b.dataset.f;if(ist.sel.includes(k))ist.sel=ist.sel.filter(x=>x!==k);else{ist.sel.push(k);if(ist.sel.length>2)ist.sel.shift();}upd();});
+    upd();}
   else if(it.type==='frame'){const f=FRAMES[it.frame];setDial(50,50);
-    $('introExtra').innerHTML=`<div class="lever"><span class="lv-name">${f.name}</span><span class="lv-arrow ${f.ds?'s':'r'}">${f.ds>0||f.dr>0?'▲':'▼'} ${f.arrow}</span></div>`;
-    let on=false;const tick=()=>{on=!on;setDial(on?50+f.ds*38:50,on?50+f.dr*38:50);};introTO=setTimeout(tick,500);leverT=setInterval(tick,1700);}
+    $('introExtra').innerHTML=boardHTML([it.frame]);setToken(50,50);document.querySelectorAll('#board .edge').forEach(b=>{b.disabled=true;});
+    let on=false;const tick=()=>{on=!on;setToken(on?50+f.ds*38:50,on?50+f.dr*38:50);};introTO=setTimeout(tick,500);leverT=setInterval(tick,1700);}
   else if(it.type==='steer'){let rd=0;
     const start=()=>{const R=it.rounds[rd];ist.used=[];setDial(...R.from);draw();};
     const draw=()=>{const R=it.rounds[rd];const m=nearest(dialS,dialR);
