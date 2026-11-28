@@ -164,7 +164,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .intro-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .intro-step{font-family:var(--f-label);letter-spacing:.1em;font-size:.8rem;color:var(--dim)}
 .skip{background:none;border:0;color:var(--dim);font-family:var(--f-label);letter-spacing:.06em;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;padding:4px}
-.intro-body{min-height:7.5em}
+.intro-body{min-height:0}
 .intro-body h2{font-family:var(--f-display);font-weight:400;font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.05;margin:0 0 .4rem}
 .intro-body p{margin:0;font-family:var(--f-story);font-size:1.12rem;line-height:1.45}
 .intro-body .mode{font-size:.85rem;margin-bottom:.5rem;display:inline-block}
@@ -183,6 +183,12 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .self .knob{box-shadow:0 0 16px rgba(242,193,78,.8)}.rel .knob{box-shadow:0 0 16px rgba(127,216,204,.8)}
 @keyframes glow{50%{transform:scale(1.15)}}
 .intro-ex{font-size:1rem;color:#d9d5f5;min-height:3em}
+.exd summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-family:var(--f-label);font-weight:700;letter-spacing:.08em;font-size:.8rem;color:var(--mist);padding:4px 10px;border:1px solid var(--line);border-radius:999px}
+.exd summary::-webkit-details-marker{display:none}
+.exd summary::before{content:"+";font-size:1rem;line-height:1;color:var(--ember)}
+.exd[open] summary::before{content:"\2212"}
+.exd .exbody{margin-top:8px;animation:fadeUp .35s both}
+.intro-ex{min-height:0!important}
 .intro-ex b{font-family:var(--f-label);letter-spacing:.08em;font-size:.78rem;color:var(--dim);display:block;margin-bottom:2px}
 .track input{position:absolute;inset:-14px -11px;width:calc(100% + 22px);height:38px;margin:0;opacity:0;cursor:pointer;display:none}
 .dial.live .track input{display:block}
@@ -242,6 +248,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .board{padding:30px 34px 34px}
   .e-left{left:17px}.e-right{right:17px}
 }
+@media (max-height:660px){#cardlayer .card{max-height:76vh;padding:12px 14px}#cardlayer .story{font-size:.95rem;margin:.3rem 0}#cardlayer .lesson{font-size:.84rem;margin-top:.4rem;padding-top:.4rem}#cardlayer .deltas{margin:.3rem 0}#cardlayer .go{margin-top:.5rem}.board{width:min(100%,300px,36vh);padding:26px 30px 30px}.e-left{left:15px}.e-right{right:15px}.intro-body p{font-size:.92rem;line-height:1.35}.fchip{display:none}.intro-card{padding-block:12px}.readout{padding:6px 10px;font-size:.9rem;line-height:1.4}.dial{padding:10px}}
 @media (max-height:760px){.intro-body h2{font-size:1.35rem}.fchip{margin-bottom:.3rem}.intro-card{gap:10px}}
 .intro-nav{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .intro-nav .go{margin-top:0}
@@ -692,7 +699,9 @@ function renderIntro(){
   $('introBody').innerHTML=`<div class="reveal">${head}</div>`;
   let ex=it.ex||'';
   if(it.type==='frame'){const f=FRAMES[it.frame];const pr=Object.entries(PAIRS).filter(([m,ks])=>ks.includes(it.frame)).map(([m,ks])=>`${chip(m)} with ${FRAMES[ks.find(x=>x!==it.frame)].name}`).join(' &nbsp;\u00b7&nbsp; ');ex=`<b>Example</b>${f.ex}<span class="orig">Looks at: ${f.focus}.</span><span class="pairs">Helps you reach: ${pr}</span>`;}
-  $('introEx').innerHTML=ex?`<div class="reveal"><div>${ex}</div></div>`:'';
+  if(ex){const mm=ex.match(/^<b>(.*?)<\/b>([\s\S]*)$/);const lab=mm?mm[1]:'More',body=mm?mm[2]:ex;
+    $('introEx').innerHTML=`<details class="exd"><summary>${lab}</summary><div class="exbody">${body}</div></details>`;}
+  else $('introEx').innerHTML='';
   $('introDots').innerHTML=deck.map((_,k)=>`<i class="${k===introI?'on':''}"></i>`).join('');
   $('introBack').style.visibility=(introI||deck===FRAMEDECK)?'visible':'hidden';
   $('introNext').textContent=(it.type==='end'||it.type==='fork')?'Set out':'Next';
